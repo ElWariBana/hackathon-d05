@@ -1,10 +1,10 @@
-﻿# Reglas para Claude (equipo D05)
+# Reglas para Claude (equipo D05)
 
 Lee primero `PLAN_D05.md` (sección 0). Hackathon del Comercio 2026, desafío D05. **Entrega: domingo 6-dic-2026 20:00 (meta 17:00).**
 
 ## Reglas duras
 - Solo datos **sintéticos** o públicos con licencia. Jamás RUT, nombres, teléfonos, correos ni datos reales de personas, en código, commits, capturas ni entrevistas.
-- Nunca commitear claves (`.env` está ignorado).
+- Nunca commitear claves (`.env` está ignorado). La capa LLM usa **Gemini (Google AI Studio, plan gratuito)** con `GEMINI_API_KEY`; debe tener respaldo con plantillas si no hay clave o falla.
 - El LLM **no inventa cifras**: solo explica números que entrega el modelo.
 - Todo lo que se use (IA, librerías, datos) se anota en `entrega/FUENTES.md` con licencia.
 - La IA sugiere, la persona decide: la app siempre permite ajustar y avisa que es un asistente automático.

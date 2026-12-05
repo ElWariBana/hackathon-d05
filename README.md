@@ -1,4 +1,4 @@
-﻿# hackathon-d05 · ¿Cuánto producir hoy?
+# hackathon-d05 · ¿Cuánto producir hoy?
 
 Primer Hackathon del Comercio 2026 · Desafío **D05 Demanda y producción**.
 Asistente que sugiere cuánto producir de cada producto cada día, con pronóstico (día de semana, feriados, clima), rango de confianza y explicación en lenguaje simple. La IA sugiere, la persona decide.
@@ -19,7 +19,7 @@ Asistente que sugiere cuánto producir de cada producto cada día, con pronósti
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-copy .env.example .env   # y poner la clave (nunca se sube)
+copy .env.example .env   # y poner GEMINI_API_KEY (gratis en aistudio.google.com; nunca se sube)
 streamlit run app/main.py
 ```
 
