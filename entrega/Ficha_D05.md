@@ -1,6 +1,6 @@
 # Ficha del proyecto · D05 ¿Cuánto producir hoy?
 
-**Equipo:** [NOMBRE DEL EQUIPO] · **Desafío:** D05 Demanda y producción · **Primer Hackathon del Comercio 2026**
+**Equipo:** Yeraldis · **Desafío:** D05 Demanda y producción · **Primer Hackathon del Comercio 2026**
 
 ## 1. Problema y usuario
 **Quién lo sufre:** panaderías, cocinerías y negocios de barrio de 1 a 5 personas que producen a diario y no pueden reponer durante el día (Santiago y regiones). El usuario es la persona encargada de decidir cada mañana cuánto hacer.
@@ -33,15 +33,16 @@ Asistente que cada mañana entrega, por producto, la **cantidad sugerida a produ
 - Si el modelo se equivoca, el encargado corrige el valor y el cierre diario recalibra.
 
 ## 5. Indicador de éxito y piloto
-- **Indicador principal:** reducir la **venta perdida** de ~[X] % a ~[Y] % sin aumentar la merma. Resultado de backtest con datos sintéticos: **[completar tras T6]**.
-- **Indicador secundario:** merma de ~[X] % a ~[Y] %.
+- **Indicador principal:** reducir la **venta perdida** sin aumentar la merma. Backtest con datos sintéticos, en 95 días que el modelo no vio: venta perdida de **9,2 % a 7,3 %** y merma de **5,4 % a 4,4 %** frente a producir "a ojo". En otros dos cortes de fechas (142 y 187 días) la mejora se repite.
+- **Indicador secundario:** utilidad del período **+4,7 %** y error de pronóstico (WAPE) de 14,3 % a 11,9 %.
+- **Límite:** son resultados sobre datos simulados por el equipo, no una medición real. El rango P10-P90 cubre ~54 % de los días y no el 80 % ideal. Por eso la app lo presenta como "zona probable", y el piloto real servirá para validar y recalibrar.
 - **Piloto propuesto:** 1 local, 2 semanas, 3 a 5 productos; medir quiebres y merma antes y después con una planilla simple. Costo para el negocio: bajo, sin instalación (planilla o app web).
 
 ## 6. Integrantes y roles
 | Integrante | Rol |
 |---|---|
-| [Nombre A] | Datos y modelo de pronóstico |
-| [Nombre B] | App, demo, video y pitch |
+| Christhian Sanhueza | [CONFIRMAR: datos y modelo / app y pitch] |
+| Bastian González | [CONFIRMAR: datos y modelo / app y pitch] |
 
 ## 7. Uso de IA, herramientas y fuentes
 Claude (Anthropic) como asistente de desarrollo; Gemini (Google AI Studio) para redactar explicaciones; Python con pandas, numpy, scikit-learn, statsmodels; `holidays` (MIT) para feriados; Streamlit (Apache 2.0). Declaración completa en `FUENTES.md`. Todos los resultados fueron verificados por el equipo.
