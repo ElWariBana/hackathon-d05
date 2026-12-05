@@ -1,0 +1,12 @@
+﻿__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+*.env
+.streamlit/secrets.toml
+.ipynb_checkpoints/
+.DS_Store
+# Entregables pesados (van al Drive, no al repo)
+entrega/*.mp4
+entrega/*.mov
