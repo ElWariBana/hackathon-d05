@@ -223,8 +223,8 @@ Estados: ☐ pendiente · ◐ en curso · ☑ listo
 | T1 | Repo/carpeta compartida + este archivo | A | ☑ |
 | T2 | Ficha de problema (borrador) | A+B | ☐ |
 | T3 | 3 entrevistas, notas anónimas (ver docs/entrevistas.md) | A+B | ☑ |
-| T4 | Supuestos de negocio (productos, costos, merma) | A+B | ☐ |
-| T5 | Generador de datos sintéticos | A | ☐ |
+| T4 | Supuestos de negocio (ver docs/supuestos.md) | A+B | ☑ |
+| T5 | Generador de datos sintéticos (datos/generar_datos.py → ventas_sinteticas.csv) | A | ☑ |
 | T6 | Modelo baseline + backtest vs. "a ojo" | A | ☐ |
 | T7 | + feriados y clima | A | ☐ |
 | T8 | Cantidad sugerida con costo asimétrico | A | ☐ |
@@ -248,6 +248,7 @@ Estados: ☐ pendiente · ◐ en curso · ☑ listo
 
 - [2026-12-05] [A] Se revisaron bases y playbook, se armó este plan.
 - [2026-12-05] [A] Repo y Drive creados, estructura y contrato en modelo/api.py. Inscripción lista. Rubro: panadería/empanadas. 3 entrevistas en docs/entrevistas.md. Hallazgo: el dolor principal es la venta perdida (quiebre), más que la merma. Decisión: la capa LLM será opcional, con respaldo sin API.
+- [2026-12-05] [A] LLM = Gemini (modelo gemini-3.5-flash-lite), clave probada OK. Datos sintéticos listos: 5 productos, 552 días. Línea base "a ojo": merma ~6 %, venta perdida 6-11 %, quiebre ~50 % de los días. Siguiente: T6 modelo y backtest.
 
 ---
 

@@ -1,10 +1,10 @@
-﻿pandas
+pandas
 numpy
 scikit-learn
 statsmodels
 holidays
 streamlit
 requests
-anthropic
+google-genai
 python-dotenv
 matplotlib
