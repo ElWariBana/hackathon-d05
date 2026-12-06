@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Yeraldis · D05 · Pitch</title>
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --ink:#1f2937; --muted:#6b7280; --brand:#b45309; --brand2:#fef3c7; --ok:#15803d; --bad:#b91c1c; --bg:#fffaf0; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: var(--ink); background:#ddd; }
+  .slide { width:1280px; height:720px; background:var(--bg); padding:56px 72px; position:relative; page-break-after:always; overflow:hidden; display:flex; flex-direction:column; }
+  .slide:last-child { page-break-after:auto; }
+  .tag { font-size:18px; letter-spacing:.12em; text-transform:uppercase; color:var(--brand); font-weight:700; }
+  h1 { font-size:54px; line-height:1.1; margin:14px 0 22px; }
+  h2 { font-size:30px; margin-bottom:10px; }
+  p, li { font-size:26px; line-height:1.38; }
+  .muted { color:var(--muted); font-size:20px; }
+  .foot { position:absolute; bottom:22px; left:72px; right:72px; display:flex; justify-content:space-between; font-size:15px; color:var(--muted); }
+  .big { font-size:96px; font-weight:800; color:var(--brand); line-height:1; }
+  .row { display:flex; gap:28px; align-items:stretch; }
+  .card { background:#fff; border:2px solid #f1e3c2; border-radius:16px; padding:22px 26px; flex:1; }
+  .flow { display:flex; align-items:center; gap:14px; margin:18px 0; }
+  .box { background:var(--brand2); border:2px solid var(--brand); border-radius:14px; padding:16px 20px; font-size:22px; flex:1; text-align:center; font-weight:600; }
+  .arrow { font-size:34px; color:var(--brand); }
+  .ia { background:var(--brand); color:#fff; }
+  table { border-collapse:collapse; width:100%; font-size:25px; }
+  th, td { padding:11px 14px; text-align:center; border-bottom:2px solid #f1e3c2; }
+  th { color:var(--muted); font-size:19px; text-transform:uppercase; letter-spacing:.06em; }
+  td.k { text-align:left; font-weight:600; }
+  .good { color:var(--ok); font-weight:800; } .bad { color:var(--bad); font-weight:700; }
+  .ph { border:3px dashed var(--brand); border-radius:14px; background:#fff; display:flex; align-items:center; justify-content:center; text-align:center; color:var(--brand); font-size:24px; font-weight:600; padding:20px; }
+  ul { padding-left:30px; } li { margin:6px 0; }
+</style>
+</head>
+<body>
+
+<!-- 1. EL PROBLEMA -->
+<section class="slide">
+  <div class="tag">D05 · ¿Cuánto producir hoy? · 1 El problema</div>
+  <h1>“Siempre vienen vecinos a comprar más… y ya no queda.”</h1>
+  <div class="row" style="margin-top:6px">
+    <div class="card">
+      <div class="big">9%</div>
+      <p style="margin-top:8px">de la venta se pierde porque se acaba el producto antes de cerrar.</p>
+    </div>
+    <div class="card">
+      <div class="big">~2,3 M</div>
+      <p style="margin-top:8px">de pesos al mes entre venta perdida y merma, en un local de 5 productos.</p>
+    </div>
+  </div>
+  <p style="margin-top:26px">Panaderías y negocios de barrio producen <b>“a ojo”</b>. No pueden reponer durante el día: si se acaba, se perdió la venta.</p>
+  <div class="foot"><span>Caso ilustrativo con datos simulados por el equipo · Dolor confirmado en 3 entrevistas</span><span>Yeraldis</span></div>
+</section>
+
+<!-- 2. LA SOLUCIÓN -->
+<section class="slide">
+  <div class="tag">D05 · 2 La solución</div>
+  <h1>Cada mañana, cuánto producir de cada producto. Y por qué.</h1>
+  <div class="flow">
+    <div class="box">Ventas, si se agotó, feriados y clima</div><div class="arrow">→</div>
+    <div class="box ia">IA: pronóstico de demanda<br>+ cantidad óptima</div><div class="arrow">→</div>
+    <div class="box">Sugerencia + zona probable + explicación</div><div class="arrow">→</div>
+    <div class="box">La persona acepta o ajusta</div>
+  </div>
+  <ul>
+    <li><b>IA predictiva:</b> pronostica la demanda y pondera <i>faltar</i> vs <i>que sobre</i>: produce algo más que el promedio cuando agotarse sale más caro.</li>
+    <li><b>IA generativa (Gemini):</b> explica en lenguaje simple usando solo las cifras del modelo. No inventa números.</li>
+    <li><b>La IA sugiere, la persona decide.</b></li>
+  </ul>
+  <div class="foot"><span>Solución simple: planilla de cierre diario + app web</span><span>Yeraldis</span></div>
+</section>
+
+<!-- 3. LA DEMO -->
+<section class="slide">
+  <div class="tag">D05 · 3 La demo</div>
+  <h1 style="font-size:44px;margin-bottom:14px">Sábado con lluvia: de 274 a 264 marraquetas</h1>
+  <div class="row" style="flex:1;margin-bottom:34px">
+    <div class="ph" style="flex:2">[CAPTURA 1 · Pantalla “Hoy” de la app: sugerencia por producto, zona probable y explicación]</div>
+    <div class="ph" style="flex:1">[CAPTURA 2 · Pregunta “¿y si llueve?” respondida por el modelo]</div>
+  </div>
+  <div class="foot"><span>Capturas reales de la app con datos sintéticos · Sin datos personales</span><span>Yeraldis</span></div>
+</section>
+
+<!-- 4. IMPACTO Y PILOTO -->
+<section class="slide">
+  <div class="tag">D05 · 4 Impacto y piloto</div>
+  <h1 style="font-size:44px;margin-bottom:12px">Menos venta perdida y menos merma, a la vez</h1>
+  <table>
+    <tr><th></th><th>Producir “a ojo”</th><th>Con el modelo</th></tr>
+    <tr><td class="k">Venta perdida</td><td class="bad">9,2 %</td><td class="good">7,3 %</td></tr>
+    <tr><td class="k">Merma</td><td class="bad">5,4 %</td><td class="good">4,4 %</td></tr>
+    <tr><td class="k">Utilidad del período</td><td>base</td><td class="good">+4,7 %</td></tr>
+    <tr><td class="k">Error de pronóstico</td><td class="bad">14,3 %</td><td class="good">11,9 %</td></tr>
+  </table>
+  <p class="muted" style="margin-top:10px">Backtest de 95 días que el modelo no vio. Se repite en otros 2 cortes de fechas. Datos sintéticos.</p>
+  <p style="margin-top:14px;font-size:24px"><b>Piloto:</b> 1 local, 2 semanas, 3 a 5 productos. Medir venta perdida y merma antes y después con una planilla simple.</p>
+  <div class="foot"><span>Estimación del equipo con datos simulados; la medición real se hace en el piloto</span><span>Yeraldis</span></div>
+</section>
+
+<!-- 5. DATOS, EQUIPO Y PRÓXIMO PASO -->
+<section class="slide">
+  <div class="tag">D05 · 5 Datos, equipo y próximo paso</div>
+  <h1 style="font-size:46px;margin-bottom:18px">Datos cuidados, decisión humana</h1>
+  <div class="row">
+    <div class="card">
+      <h2>Datos y ética</h2>
+      <ul>
+        <li>Solo datos <b>sintéticos</b> y feriados públicos</li>
+        <li>Sin datos personales: solo ventas por producto y día</li>
+        <li>Aviso de asistente automático; la persona corrige</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Equipo Yeraldis</h2>
+      <ul>
+        <li>Christhian Sanhueza</li>
+        <li>Bastian González</li>
+        <li style="font-size:22px;color:var(--muted)">3 entrevistas a negocios reales</li>
+      </ul>
+    </div>
+  </div>
+  <p style="margin-top:22px"><b>Próximo paso:</b> piloto de 2 semanas con una panadería real. <b>La IA sugiere, tú decides.</b></p>
+  <div class="foot"><span>Claude · Gemini · Python · Streamlit</span><span>Yeraldis</span></div>
+</section>
+
+</body>
+</html>
