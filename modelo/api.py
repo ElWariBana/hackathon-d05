@@ -142,6 +142,15 @@ def demanda_real(fecha: date, producto: str) -> int | None:
     return int(fila["demanda_real"].iloc[0]) if len(fila) else None
 
 
+def clima_pronosticado(fecha: date) -> tuple[dict | None, str]:
+    """Pronostico real (Open-Meteo) para un dia FUTURO: ({lluvia_mm, temp_c}, fuente).
+    Para dias con historia devuelve (None, 'historial'): ahi el clima ya esta en los datos."""
+    if pd.Timestamp(fecha) <= pd.Timestamp(ultima_fecha()):
+        return None, "historial"
+    import clima
+    return clima.clima_del_dia(fecha)
+
+
 def sugerir_dia(fecha: date) -> list[dict]:
     """Sugerencia de todos los productos para un dia."""
     return [sugerir_produccion(fecha, p) for p in PRODUCTOS]
