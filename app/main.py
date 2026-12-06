@@ -159,9 +159,12 @@ with tab_hoy:
                              help="Se precarga con el pronóstico real del día (Open-Meteo). "
                                   "Puedes corregirla. 0 = sin lluvia. El modelo recalcula la sugerencia.")
     if clima_dia:
-        c_lluvia.caption(f"☁️ Pronóstico real para Santiago (Open-Meteo): "
-                         f"{clima_dia['lluvia_mm']:.1f} mm, {clima_dia['temp_c']:.0f} °C"
-                         f"{' · guardado' if fuente_clima == 'cache' else ''}")
+        seco = clima_dia["lluvia_mm"] < 0.5
+        estado = ("día seco: no se espera lluvia" if seco
+                  else f"lluvia esperada: {clima_dia['lluvia_mm']:.1f} mm")
+        c_lluvia.success(f"☁️ **Clima automático** (Open-Meteo, Santiago): {estado}, "
+                         f"{clima_dia['temp_c']:.0f} °C. El modelo ya lo usa; "
+                         f"puedes corregirlo con el control.", icon="✅")
     elif fuente_clima == "no disponible":
         c_lluvia.caption("⚠️ Sin conexión al pronóstico: ingresa la lluvia a mano.")
     c_info.caption("Revisa cada producto: acepta la sugerencia o ajústala según lo que "
