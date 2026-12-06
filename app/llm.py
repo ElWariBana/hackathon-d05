@@ -136,19 +136,41 @@ def explicar(s: dict) -> tuple[str, str]:
     return plantilla(s), "plantilla"
 
 
+CLAVES_CIERRE = ("pérdid", "perdid", "perdí", "perdi", "merma", "sobr", "vendí", "vendi",
+                 "cierre", "cómo me fue", "como me fue", "ganancia", "gané", "gane",
+                 "plata", "agot", "ventas")
+
+
 def responder(pregunta: str, sugerencias: list[dict],
-              escenario_lluvia: list[dict] | None = None) -> tuple[str, str]:
-    """Q&A sobre las sugerencias del día. Sin LLM, responde con los datos tal cual.
-    escenario_lluvia: las mismas sugerencias recalculadas POR EL MODELO con lluvia."""
+              escenario_lluvia: list[dict] | None = None,
+              cierre_llm: str | None = None,
+              cierre_resp: str | None = None) -> tuple[str, str]:
+    """Q&A sobre las sugerencias del día y sobre el cierre. Sin LLM, responde con los datos.
+    escenario_lluvia: las mismas sugerencias recalculadas POR EL MODELO con lluvia.
+    cierre_llm / cierre_resp: resumen del cierre del día ya calculado (nada se suma aquí)."""
     datos = "\n".join(_datos_texto(s) for s in sugerencias)
     if escenario_lluvia:
         datos += "\n" + "\n".join(_datos_texto(s, "ESCENARIO SI LLUEVE. ")
                                   for s in escenario_lluvia)
+    if cierre_llm:
+        datos += "\n" + cierre_llm
+    es_cierre = bool(cierre_llm) and any(k in pregunta.lower() for k in CLAVES_CIERRE)
+    if es_cierre and cierre_resp and "aún no anot" in cierre_llm:
+        return cierre_resp, "plantilla"  # nada que analizar: respuesta directa y clara
+    extra = ""
+    if cierre_llm:
+        extra = ("\nLos datos 'CIERRE DEL DÍA' son lo que realmente pasó hoy en el local. "
+                 "Úsalos para responder sobre ventas, sobrantes, productos agotados y pérdidas: "
+                 "'pérdida' es el costo de lo que sobró más la venta que se dejó de ganar por "
+                 "agotarse. Cita las cifras tal como están en TOTAL DEL DÍA, sin sumar nada. "
+                 "Si el encargado aún no anotó lo vendido, díselo.")
     txt = _preguntar(f"Datos del modelo para hoy:\n{datos}\n\nPregunta del encargado: "
                      f"{pregunta}\nSi la pregunta pide una cifra que no está en los datos, "
-                     "explica que el modelo no la entregó y sugiere ajustar a mano.")
+                     f"explica que no está disponible y sugiere ajustar a mano.{extra}")
     if txt and _respeta_cifras(txt, datos + pregunta):
         return txt, "gemini"
+    if es_cierre and cierre_resp:
+        return cierre_resp, "plantilla"
     lineas = [f"- {plantilla(s)}" for s in sugerencias]
     if escenario_lluvia and "llu" in pregunta.lower():
         lineas = [f"- **{s['producto']}**: {s['cantidad_sugerida']} sin lluvia → "
