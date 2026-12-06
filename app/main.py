@@ -59,8 +59,51 @@ def obtener_backtest() -> pd.Series:
     return api.resultados_backtest().iloc[0]
 
 
+@st.cache_data(show_spinner=False)
+def precios_costos() -> dict[str, tuple[float, float]]:
+    """Precio y costo por producto (supuestos del equipo, se leen del CSV sintético)."""
+    d = pd.read_csv(RAIZ / "datos" / "ventas_sinteticas.csv",
+                    usecols=["producto", "precio", "costo"])
+    return {p: (float(g["precio"].iloc[-1]), float(g["costo"].iloc[-1]))
+            for p, g in d.groupby("producto")}
+
+
+def pesos(x: float) -> str:
+    return f"${x:,.0f}".replace(",", ".")
+
+
+def riesgo_quiebre(q: int, s: dict) -> tuple[str, str, str]:
+    """Riesgo de quedarse sin producto si se producen q unidades.
+    Solo compara q con el rango que entrega el modelo (no calcula probabilidades nuevas)."""
+    if q < s["demanda_p50"]:
+        return "🔴", "alto", "lo más probable es que se acabe antes del cierre"
+    if q < s["demanda_p90"]:
+        return "🟡", "medio", "alcanza para un día normal; si viene más gente, se acaba"
+    return "🟢", "bajo", "alcanza incluso para un día bueno, pero es más probable que sobre"
+
+
+def bloque_plata(q: int, s: dict) -> None:
+    """Riesgo + plata en juego para la cantidad q (la sugerida o la que puso el encargado)."""
+    icono, nivel, texto = riesgo_quiebre(q, s)
+    st.markdown(f"{icono} **Riesgo de quedarte sin producto: {nivel}** · {texto}.")
+    pc = precios_costos().get(s["producto"])
+    if pc:
+        precio, costo = pc
+        margen = precio - costo
+        p50 = s["demanda_p50"]
+        gan = margen * min(q, p50) - costo * max(q - p50, 0)
+        st.caption(f"💰 Si se vende lo más probable ({p50}): ganancia ≈ {pesos(gan)}. "
+                   f"Cada unidad que falta deja de ganar {pesos(margen)}; "
+                   f"cada una que sobra pierde {pesos(costo)}.")
+
+
+HORAS_QUIEBRE = ["", "antes de las 10:00", "10:00 a 13:00", "13:00 a 17:00",
+                 "después de las 17:00"]
+
 if "decisiones" not in st.session_state:
     st.session_state.decisiones = {}  # (fecha, producto) -> dict
+if "cierres" not in st.session_state:
+    st.session_state.cierres = {}     # fecha -> DataFrame del cierre
 if "chat" not in st.session_state:
     st.session_state.chat = []
 
@@ -87,8 +130,8 @@ st.title("¿Cuánto producir hoy?")
 st.markdown(f"#### {DIAS[fecha.weekday()].capitalize()} {fecha.day} de "
             f"{MESES[fecha.month - 1]} de {fecha.year}")
 
-tab_hoy, tab_preg, tab_reg, tab_imp = st.tabs(
-    ["📋 Hoy", "💬 Preguntar", "🗂️ Registro", "📈 Impacto"])
+tab_hoy, tab_cierre, tab_preg, tab_reg, tab_imp = st.tabs(
+    ["📋 Hoy", "🌙 Cierre del día", "💬 Preguntar", "🗂️ Registro", "📈 Impacto"])
 
 
 # ---------- Pestaña Hoy ----------
@@ -166,6 +209,7 @@ with tab_hoy:
                     icono = "✅" if decision["accion"] == "aceptada" else "✏️"
                     st.success(f"{icono} {decision['accion'].capitalize()}: "
                                f"**{decision['decidida']}** unidades")
+                    bloque_plata(int(decision["decidida"]), s)
                     if st.button("Cambiar", key=f"cambiar-{prod}"):
                         del st.session_state.decisiones[clave]
                         st.rerun()
@@ -175,6 +219,7 @@ with tab_hoy:
                         value=int(s["cantidad_sugerida"]), step=1,
                         key=f"cant-{fecha}-{lluvia}-{prod}")
                     ajustada = cantidad != s["cantidad_sugerida"]
+                    bloque_plata(int(cantidad), s)  # se actualiza al cambiar la cantidad
                     a, b = st.columns([3, 2])
                     if a.button("✏️ Guardar ajuste" if ajustada else "✅ Aceptar",
                                 key=f"ok-{prod}", type="primary", width="stretch"):
@@ -190,6 +235,83 @@ with tab_hoy:
     hechas = sum(1 for s in sugerencias
                  if (fecha.isoformat(), s["producto"]) in st.session_state.decisiones)
     st.caption(f"Decididos: {hechas} de {len(sugerencias)} productos.")
+
+
+# ---------- Pestaña Cierre del día ----------
+with tab_cierre:
+    st.caption("Al cerrar el local, anota cuánto vendiste de cada producto y si se acabó. "
+               "Toma un minuto y es lo que le enseña al asistente cómo fue el día real: "
+               "si se agotó, la demanda fue mayor que lo vendido.")
+    filas = []
+    for s in base:
+        dec = st.session_state.decisiones.get((fecha.isoformat(), s["producto"]))
+        producido = int(dec["decidida"]) if dec else int(s["cantidad_sugerida"])
+        filas.append({"Producto": s["producto"], "Producido": producido,
+                      "Vendido": None, "¿Se agotó?": False, "¿A qué hora?": ""})
+    if not any((fecha.isoformat(), s["producto"]) in st.session_state.decisiones
+               for s in base):
+        st.info("Aún no decides la producción de hoy: se usa la cantidad sugerida como "
+                "“Producido”. Puedes corregirla en la tabla.", icon="ℹ️")
+
+    cierre = st.data_editor(
+        pd.DataFrame(filas).astype({"Vendido": "Int64"}), key=f"cierre-{fecha}", hide_index=True, width="stretch",
+        disabled=["Producto"],
+        column_config={
+            "Producido": st.column_config.NumberColumn(min_value=0, step=1),
+            "Vendido": st.column_config.NumberColumn(min_value=0, step=1),
+            "¿Se agotó?": st.column_config.CheckboxColumn(),
+            "¿A qué hora?": st.column_config.SelectboxColumn(
+                options=HORAS_QUIEBRE, help="Si se agotó, ¿cuándo? Ayuda a estimar "
+                                            "cuántos clientes se fueron sin comprar."),
+        })
+
+    # Resultado del día (solo aritmética con lo que anotó el encargado)
+    pc = precios_costos()
+    total_sobra = total_costo_sobra = total_venta = 0.0
+    mensajes = []
+    for _, f in cierre.iterrows():
+        prod, hecho = f["Producto"], int(f["Producido"])
+        if pd.isna(f["Vendido"]):
+            mensajes.append(("⏳", f"**{prod}**: falta anotar cuánto se vendió."))
+            continue
+        vend = int(f["Vendido"])
+        precio, costo = pc.get(prod, (0.0, 0.0))
+        total_venta += vend * precio
+        if vend > hecho:
+            mensajes.append(("⚠️", f"**{prod}**: vendido ({vend}) es mayor que lo "
+                                   f"producido ({hecho}). Revisa los números."))
+            continue
+        sobra = hecho - vend
+        if f["¿Se agotó?"]:
+            cuando = f" ({f['¿A qué hora?']})" if f["¿A qué hora?"] else ""
+            nota = (f" Ojo: anotaste que se agotó pero sobraron {sobra}."
+                    if sobra > 0 else "")
+            mensajes.append(("🔴", f"**{prod}**: se agotó{cuando}. Hubo clientes que se "
+                                   f"fueron sin comprar: se registra que la demanda fue "
+                                   f"mayor a {vend}.{nota}"))
+        elif sobra > 0:
+            total_sobra += sobra
+            total_costo_sobra += sobra * costo
+            mensajes.append(("🟡", f"**{prod}**: sobraron {sobra} "
+                                   f"(≈ {pesos(sobra * costo)} en costo)."))
+        else:
+            mensajes.append(("🟢", f"**{prod}**: se vendió todo justo, sin agotarse."))
+
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Ventas del día", pesos(total_venta))
+    m2.metric("Sobró (merma)", f"{total_sobra:.0f} u", pesos(total_costo_sobra) + " en costo",
+              delta_color="off")
+    m3.metric("Productos que se agotaron", int(cierre["¿Se agotó?"].sum()))
+    for icono, txt in mensajes:
+        st.markdown(f"{icono} {txt}")
+
+    faltan = int(cierre["Vendido"].isna().sum())
+    if st.button("💾 Guardar cierre del día", type="primary", disabled=faltan > 0,
+                 help="Anota lo vendido de todos los productos para guardar." if faltan else None):
+        st.session_state.cierres[fecha.isoformat()] = cierre.assign(fecha=fecha.isoformat())
+        st.success("Cierre guardado. Lo encuentras en **Registro**.")
+    st.caption("En el piloto, este registro diario (con los días en que se agotó) es el que "
+               "se usa para reentrenar el modelo y medir merma y venta perdida antes/después.")
 
 
 # ---------- Pestaña Preguntar ----------
@@ -226,6 +348,23 @@ with tab_reg:
                            "decisiones_d05.csv", "text/csv")
     else:
         st.info("Aún no hay decisiones. Acepta o ajusta en la pestaña **Hoy**.")
+
+    st.markdown("**Cierres del día**")
+    if st.session_state.cierres:
+        cie = pd.concat(st.session_state.cierres.values(), ignore_index=True)
+        # mismo formato que los datos del modelo: produccion, ventas, merma, quiebre
+        cie = pd.DataFrame({
+            "fecha": cie["fecha"], "producto": cie["Producto"],
+            "produccion": cie["Producido"], "ventas": cie["Vendido"],
+            "merma": (cie["Producido"] - cie["Vendido"]).clip(lower=0).where(
+                ~cie["¿Se agotó?"], 0),
+            "quiebre": cie["¿Se agotó?"].astype(int), "hora_quiebre": cie["¿A qué hora?"]})
+        st.dataframe(cie, hide_index=True, width="stretch")
+        st.download_button("⬇️ Descargar cierres (CSV)",
+                           cie.to_csv(index=False).encode("utf-8"),
+                           "cierres_d05.csv", "text/csv")
+    else:
+        st.info("Aún no hay cierres. Regístralos en **Cierre del día**.")
 
 
 # ---------- Pestaña Impacto ----------
