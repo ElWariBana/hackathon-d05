@@ -12,7 +12,8 @@
 | Dato | Origen | Condición |
 |---|---|---|
 | Ventas, producción, quiebres y mermas | **100 % sintéticos**, generados por el equipo con `datos/generar_datos.py` (552 días, 5 productos) | Propios del equipo. No hay datos reales de ningún comercio |
-| Clima (lluvia y temperatura) | **Simulados** por el equipo con estacionalidad típica de Santiago | No proviene de ninguna fuente externa |
+| Clima del historial (lluvia y temperatura) | **Simulado** por el equipo con estacionalidad típica de Santiago | El modelo se entrenó con este clima simulado |
+| Pronóstico del clima de días futuros | **Open-Meteo** (open-meteo.com), consulta por coordenadas de Santiago; no se envía ningún dato del negocio ni de personas | CC BY 4.0. Solo alimenta la lluvia y temperatura del día a planificar; el encargado puede corregirla |
 | Precios, costos y demandas base | **Estimación del equipo** (ver `docs/supuestos.md`) | No son cifras de un comercio real |
 | Feriados de Chile | Librería `holidays` | MIT |
 | Entrevistas (3 negocios) | Notas del equipo, **anonimizadas** (`docs/entrevistas.md`) | Sin nombres ni datos personales |
@@ -30,6 +31,7 @@ No se usaron datos personales de clientes, ni de terceros, ni información confi
 | Streamlit | 1.68 | Interfaz web de la app | Apache 2.0 |
 | google-genai | 3.7 | Conexión con Gemini | Apache 2.0 |
 | python-dotenv | 1.2 | Lectura de la clave desde `.env` | BSD-3 |
+| requests | — | Consulta del pronóstico del clima | Apache 2.0 |
 | Playwright / Pillow | — | Solo para tomar y recortar las capturas del pitch | Apache 2.0 / HPND |
 
 ## 4. Código y materiales propios

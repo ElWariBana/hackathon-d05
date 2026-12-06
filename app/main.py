@@ -44,9 +44,22 @@ st.markdown("""
 @st.cache_data(show_spinner=False)
 def obtener_sugerencias(fecha: date, lluvia_mm: float) -> list[dict]:
     """Sin lluvia elegida usa sugerir_dia; con lluvia, el modelo recalcula cada producto."""
-    if lluvia_mm <= 0:
+    # temperatura real del pronóstico si existe (días futuros); si no, la típica del mes
+    clima_dia, _ = obtener_clima(fecha)
+    temp = clima_dia["temp_c"] if clima_dia else None
+    if lluvia_mm <= 0 and temp is None:
         return api.sugerir_dia(fecha)
-    return [api.sugerir_produccion(fecha, p, lluvia_mm=lluvia_mm) for p in api.PRODUCTOS]
+    return [api.sugerir_produccion(fecha, p, lluvia_mm=float(lluvia_mm), temp_c=temp)
+            for p in api.PRODUCTOS]
+
+
+@st.cache_data(show_spinner=False, ttl=3 * 3600)
+def obtener_clima(fecha: date) -> tuple[dict | None, str]:
+    """Pronóstico real del día (solo días futuros); nunca rompe la app si falla."""
+    try:
+        return api.clima_pronosticado(fecha)
+    except Exception:
+        return None, "no disponible"
 
 
 @st.cache_data(show_spinner=False)
@@ -94,9 +107,20 @@ tab_hoy, tab_preg, tab_reg, tab_imp = st.tabs(
 # ---------- Pestaña Hoy ----------
 with tab_hoy:
     c_lluvia, c_info = st.columns([2, 3])
-    lluvia = c_lluvia.slider("🌧️ Lluvia pronosticada (mm)", 0, 30, 0, 1,
-                             help="Pon la lluvia del pronóstico del día. 0 = sin lluvia. "
-                                  "El modelo recalcula la sugerencia.")
+    # Pronóstico real (Open-Meteo) para días futuros: precarga el slider, pero el encargado
+    # puede corregirlo. En días con historial el clima ya está en los datos (valor 0 = base).
+    clima_dia, fuente_clima = obtener_clima(fecha)
+    lluvia_auto = int(round(min(clima_dia["lluvia_mm"], 30))) if clima_dia else 0
+    lluvia = c_lluvia.slider("🌧️ Lluvia pronosticada (mm)", 0, 30, lluvia_auto, 1,
+                             key=f"lluvia-{fecha}",
+                             help="Se precarga con el pronóstico real del día (Open-Meteo). "
+                                  "Puedes corregirla. 0 = sin lluvia. El modelo recalcula la sugerencia.")
+    if clima_dia:
+        c_lluvia.caption(f"☁️ Pronóstico real para Santiago (Open-Meteo): "
+                         f"{clima_dia['lluvia_mm']:.1f} mm, {clima_dia['temp_c']:.0f} °C"
+                         f"{' · guardado' if fuente_clima == 'cache' else ''}")
+    elif fuente_clima == "no disponible":
+        c_lluvia.caption("⚠️ Sin conexión al pronóstico: ingresa la lluvia a mano.")
     c_info.caption("Revisa cada producto: acepta la sugerencia o ajústala según lo que "
                    "sabes del día (un encargo, un evento, etc.). El rango muestra entre "
                    "cuánto se espera vender.")

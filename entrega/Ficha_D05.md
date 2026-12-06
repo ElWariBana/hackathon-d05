@@ -18,7 +18,7 @@ Referencias reales de las entrevistas: 800-1.200 g de pérdida por posta de 8 kg
 ## 5. Nuestra solución y dónde entra la IA
 Un asistente que cada mañana entrega, por producto, la **cantidad sugerida a producir** con una zona probable de demanda y la razón en lenguaje simple.
 
-- **Entrada:** ventas diarias por producto, si se agotó o no (cierre diario), calendario (día, feriados de Chile, quincena) y clima (hoy, la lluvia pronosticada la ingresa el encargado; conectar un pronóstico automático es un paso siguiente).
+- **Entrada:** ventas diarias por producto, si se agotó o no (cierre diario), calendario (día, feriados de Chile, quincena) y pronóstico del clima: la app lo consulta automáticamente (Open-Meteo, gratuito) y precarga la lluvia del día, que el encargado puede corregir. Sin conexión, la ingresa a mano.
 - **IA predictiva:** modelo de pronóstico por cuantiles. La cantidad sugerida pondera el costo de quedarse sin producto contra el de que sobre, y por eso produce algo más que la mediana cuando agotarse sale más caro. Corrige el sesgo de los días en que se agotó el producto, donde la venta subestima la demanda.
 - **IA generativa:** Gemini redacta la explicación ("sábado con 15 mm de lluvia: producir 264 marraquetas en vez de 274") usando **solo cifras que entrega el modelo**; si inventa un número, se descarta. Sin conexión, usa plantillas.
 - **Salida:** tablero con la sugerencia del día. La persona acepta o ajusta, y la decisión queda registrada.
@@ -66,4 +66,4 @@ Entrevistamos a 3 negocios (sin datos personales):
 ---
 **Integrantes y roles:** Christhian Sanhueza: datos, modelo de pronóstico, ficha y pitch. Bastian González: app, capa de IA generativa, demo y video.
 
-**Herramientas de IA y fuentes:** Claude Code (Anthropic) como asistente de desarrollo; Gemini (Google AI Studio) para redactar explicaciones; Python con pandas, numpy, scikit-learn y scipy; `holidays` (MIT); Streamlit (Apache 2.0). Datos y clima 100 % simulados. Declaración completa en el documento de fuentes. El equipo verificó los resultados.
+**Herramientas de IA y fuentes:** Claude Code (Anthropic) como asistente de desarrollo; Gemini (Google AI Studio) para redactar explicaciones; Python con pandas, numpy, scikit-learn y scipy; `holidays` (MIT); Streamlit (Apache 2.0). Open-Meteo (CC BY 4.0) para el pronóstico del clima. Ventas y clima del historial 100 % simulados. Declaración completa en el documento de fuentes. El equipo verificó los resultados.

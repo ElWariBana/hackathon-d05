@@ -14,3 +14,4 @@ entrega/*.mov
 # Modelo entrenado (se regenera solo, ~40 s)
 modelo/modelos.pkl
 modelo/backtest_resultado.csv
+modelo/clima_cache.json
