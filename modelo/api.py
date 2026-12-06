@@ -135,6 +135,13 @@ def sugerir_produccion(fecha: date, producto: str, lluvia_mm: float | None = Non
     }
 
 
+def demanda_real(fecha: date, producto: str) -> int | None:
+    """Demanda real de un dia ya ocurrido (None si es un dia futuro)."""
+    df, _, _ = _estado()
+    fila = df[(df["producto"] == producto) & (df["fecha"] == pd.Timestamp(fecha))]
+    return int(fila["demanda_real"].iloc[0]) if len(fila) else None
+
+
 def sugerir_dia(fecha: date) -> list[dict]:
     """Sugerencia de todos los productos para un dia."""
     return [sugerir_produccion(fecha, p) for p in PRODUCTOS]
@@ -147,8 +154,20 @@ def historial(producto: str, dias: int = 30) -> pd.DataFrame:
     return d[["fecha", "ventas", "demanda_real", "produccion", "merma", "venta_perdida"]]
 
 
-def resultados_backtest() -> pd.DataFrame:
-    """Resumen 'a ojo' vs modelo (para la lamina de impacto). Corre el backtest (~1 min)."""
+RUTA_RESUMEN = Path(__file__).resolve().parent / "backtest_resumen.json"
+
+
+def resultados_backtest(recalcular: bool = False) -> pd.DataFrame:
+    """Resumen 'a ojo' vs modelo (para la lamina de impacto).
+
+    Lee el resultado ya calculado (backtest_resumen.json, va en el repo) para que la demo
+    sea instantanea. Con recalcular=True corre el backtest completo (~1 min) y lo guarda.
+    """
+    import json
+    if RUTA_RESUMEN.exists() and not recalcular:
+        return pd.DataFrame([json.loads(RUTA_RESUMEN.read_text(encoding="utf-8"))])
     import backtest
     r, _ = backtest.correr()
-    return pd.DataFrame(backtest._resumen(r)).T
+    res = backtest._resumen(r).astype(float).to_dict()
+    RUTA_RESUMEN.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    return pd.DataFrame([res])
