@@ -373,11 +373,13 @@ with tab_imp:
                                         ("Días con quiebre", "dias_con_quiebre_%")]):
         ojo, mod = t[f"{clave} ojo"], t[f"{clave} modelo"]
         col.metric(nombre, f"{mod:.1f} %".replace(".", ","),
-                   f"{mod - ojo:+.1f} pts vs. a ojo ({ojo:.1f} %)".replace(".", ","),
+                   f"{mod - ojo:+.1f} pts vs. a ojo ({ojo:.1f} %)".replace(".", ",")
+                   .replace("vs,", "vs."),
                    delta_color="inverse")
     u_ojo, u_mod = t["utilidad ojo"], t["utilidad modelo"]
     k[3].metric("Utilidad del período", pesos(u_mod),
-                f"{100 * (u_mod / u_ojo - 1):+.1f} % vs. a ojo".replace(".", ","))
+                f"{100 * (u_mod / u_ojo - 1):+.1f} % vs. a ojo".replace(".", ",")
+                .replace("vs,", "vs."))
     st.caption("Resultados con datos de ventas simulados: sirven para demostrar el método, "
                "no son mediciones de un local real. Ningún modelo anticipa un encargo grande "
                "o un evento puntual: ahí el encargado ajusta a mano.")
