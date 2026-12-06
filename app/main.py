@@ -34,7 +34,8 @@ st.markdown("""
 .rango {opacity:.75; font-size:.95rem;}
 .chip {display:inline-block; padding:2px 10px; margin:2px 4px 2px 0; border-radius:999px;
        background:rgba(128,128,128,.15); font-size:.8rem;}
-.delta-up {color:#1a7f37; font-weight:600;} .delta-down {color:#c62828; font-weight:600;}
+.delta-up {color:#1a7f37; font-weight:600; font-size:1.1rem;}
+.delta-down {color:#1f6feb; font-weight:600; font-size:1.1rem;}
 </style>
 """, unsafe_allow_html=True)
 
@@ -144,6 +145,14 @@ with tab_hoy:
                     st.markdown(chips, unsafe_allow_html=True)
                 if s.get("produccion_ojo") is not None:
                     st.caption(f"Producido “a ojo” ese día: {s['produccion_ojo']}")
+                    # día ya ocurrido: se compara con lo que realmente se pidió
+                    real = api.demanda_real(fecha, prod)
+                    if real is not None:
+                        if real > s["demanda_p90"]:
+                            st.caption(f"📌 Ese día se pidió {real}: un evento puntual "
+                                       "fuera del rango. Ahí el encargado ajusta a mano.")
+                        else:
+                            st.caption(f"📌 Ese día se pidió {real} (dentro de lo esperado).")
 
                 # la explicación se pide solo al abrirla (ahorra llamadas a Gemini)
                 if st.toggle("¿Por qué?", key=f"porque-{prod}"):
@@ -223,15 +232,8 @@ with tab_reg:
 with tab_imp:
     st.caption("Prueba con datos sintéticos que el modelo no vio: ¿qué habría pasado "
                "produciendo con el asistente en vez de “a ojo”?")
-    if "ver_impacto" not in st.session_state:
-        st.session_state.ver_impacto = False
-    if not st.session_state.ver_impacto:
-        if st.button("📊 Calcular impacto (tarda ~1 minuto)"):
-            st.session_state.ver_impacto = True
-            st.rerun()
-    else:
-        with st.spinner("Corriendo el backtest…"):
-            t = obtener_backtest()
+    if True:  # el resultado está precalculado (modelo/backtest_resumen.json): es instantáneo
+        t = obtener_backtest()
         k = st.columns(4)
         for col, (nombre, clave) in zip(k, [("Venta perdida", "venta_perdida_%"),
                                             ("Merma", "merma_%"),
@@ -242,8 +244,11 @@ with tab_imp:
         u_ojo, u_mod = t["utilidad ojo"], t["utilidad modelo"]
         k[3].metric("Utilidad del período", f"${u_mod:,.0f}".replace(",", "."),
                     f"{100 * (u_mod / u_ojo - 1):+.1f} % vs. a ojo")
-        st.caption("Datos inventados para demostrar el método; no son resultados reales. "
-                   "El clima se usa observado (pronóstico perfecto).")
+        st.caption("Período de prueba: 95 días (1-sep a 4-dic-2026) que el modelo no vio. "
+                   "Datos inventados para demostrar el método; no son resultados reales. "
+                   "El clima se usa observado (pronóstico perfecto). "
+                   "Ningún modelo anticipa eventos puntuales (un encargo grande): ahí el "
+                   "encargado ajusta a mano.")
 
 st.divider()
 st.caption("D05 · Hackathon del Comercio 2026 · Asistente automático: la IA sugiere, "

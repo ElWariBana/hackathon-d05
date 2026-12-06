@@ -221,7 +221,7 @@ Estados: ☐ pendiente · ◐ en curso · ☑ listo
 |----|-------|-------|--------|
 | T0 | Inscripción de ambos, mismo RUT, D05 | A+B | ☑ |
 | T1 | Repo/carpeta compartida + este archivo | A | ☑ |
-| T2 | Ficha de problema (borrador) | A+B | ☐ |
+| T2 | Ficha de problema (borrador) | A+B | ☑ |
 | T3 | 3 entrevistas, notas anónimas (ver docs/entrevistas.md) | A+B | ☑ |
 | T4 | Supuestos de negocio (ver docs/supuestos.md) | A+B | ☑ |
 | T5 | Generador de datos sintéticos (datos/generar_datos.py → ventas_sinteticas.csv) | A | ☑ |
@@ -232,10 +232,10 @@ Estados: ☐ pendiente · ◐ en curso · ☑ listo
 | T9 | App Streamlit (pantalla Hoy) (app/main.py) | B | ☑ |
 | T10 | Capa LLM (explicación + Q&A, sin inventar números) (app/llm.py) | B | ☑ |
 | T11 | Prueba con usuario externo | A+B | ☐ |
-| T12 | Video demo | B | ☐ |
-| T13 | Pitch 5 láminas (PDF) | B | ☐ |
-| T14 | Ficha final 2 páginas (PDF) | A | ☐ |
-| T15 | Declaración de fuentes | A | ☐ |
+| T12 | Video demo (guion listo en entrega/GUION_VIDEO.md; falta grabar) | B | ◐ |
+| T13 | Pitch 5 láminas (PDF) (entrega/pitch/Yeraldis_D05_Pitch.pdf; falta revisión conjunta) | A | ☑ |
+| T14 | Ficha final 2 páginas (PDF) (entrega/Yeraldis_D05_Ficha.pdf) | A | ☑ |
+| T15 | Declaración de fuentes (entrega/Yeraldis_D05_Fuentes.pdf) | A | ☑ |
 | T16 | Revisión cruzada con "jurado exigente" | A+B | ☐ |
 | T17 | **Subir entrega (meta 17:00 dom)** | A+B | ☐ |
 
@@ -250,7 +250,9 @@ Estados: ☐ pendiente · ◐ en curso · ☑ listo
 - [2026-12-05] [A] Se revisaron bases y playbook, se armó este plan.
 - [2026-12-05] [A] Repo y Drive creados, estructura y contrato en modelo/api.py. Inscripción lista. Rubro: panadería/empanadas. 3 entrevistas en docs/entrevistas.md. Hallazgo: el dolor principal es la venta perdida (quiebre), más que la merma. Decisión: la capa LLM será opcional, con respaldo sin API.
 - [2026-12-05] [A] LLM = Gemini (modelo gemini-3.5-flash-lite), clave probada OK. Datos sintéticos listos: 5 productos, 552 días. Línea base "a ojo": merma ~6 %, venta perdida 6-11 %, quiebre ~50 % de los días. Siguiente: T6 modelo y backtest.
-- [2026-12-05] [A] Modelo listo. Backtest 95 días: venta perdida 9,2→7,3 %, merma 5,4→4,4 %, utilidad +4,7 %. Rango P10-P90 cubre ~54 % (no 80 %): se declara. `modelo/api.py` ya usa el modelo real: `sugerir_produccion(fecha, producto, lluvia_mm=None, temp_c=None)`, `sugerir_dia(fecha)`, `historial(producto, dias)`. Primera llamada tarda ~40 s (entrena y guarda modelo/modelos.pkl); después ~2 s. **B: ya puedes conectar la app a esto.** Ficha reescrita con los 8 apartados del playbook.
+- [2026-12-05] [A] Modelo listo. Backtest 95 días: venta perdida 9,2→7,3 %, merma 5,4→4,4 %, utilidad +4,7 %. Rango P10-P90 cubre ~54 % (no 80 %): se declara. `modelo/api.py` ya usa el modelo real: `sugerir_produccion(fecha, producto, lluvia_mm=None, temp_c=None)`, `sugerir_dia(fecha)`, `historial(producto, dias)`. Primera llamada tarda ~40 s (entrena y guarda modelo/modelos.pkl); después ~2 s. **B: ya puedes conectar la app a esto.** (B ya lo hizo, ver abajo.)
+- [2026-12-06] [A] Investigación de mejoras del modelo (sin acceso a la web en la sesión). Probé calibración conforme: sube la cobertura del rango a 75 % solo si se conoce la demanda real, imposible en un local; con demanda estimada llega a ~55 %. Calibrar la cantidad sugerida empeora la utilidad (+3,6 % vs +4,7 %). Reentrenar cada 2 semanas no aporta. **Se descartó todo: el modelo queda igual y las cifras publicadas (7,3 % / 4,4 % / +4,7 %) siguen vigentes.** Guion del video en entrega/GUION_VIDEO.md (~1:50).
+- [2026-12-05] [A] Revisé la app de B: funciona de punta a punta (probada con AppTest y navegador). Cambios míos en `app/` (avisar a B): (1) `app/llm.py`: prompt de Gemini sin saludos ni "jefe", trato de tú; (2) `app/main.py`: delta por lluvia en azul (en rojo parecía error), pestaña Impacto sin espera, nota "📌 Ese día se pidió N" en días pasados; (3) `modelo/api.py`: `resultados_backtest()` lee `modelo/backtest_resumen.json` (instantáneo) y `demanda_real()`. Capturas en `entrega/capturas/` y lámina 3 del pitch con capturas reales. Ficha reescrita con los 8 apartados del playbook.
 - [2026-12-05] [B] App lista (`streamlit run app/main.py`): pestañas Hoy (sugerir_dia del 5-dic, control de lluvia en mm que recalcula con sugerir_produccion, Aceptar/Ajustar por producto y "Aceptar todas"), Preguntar (Q&A con escenario de lluvia calculado por el modelo), Registro (CSV de decisiones) e Impacto (resultados_backtest, botón ~1 min). Gemini solo redacta; si su respuesta trae un número que no venía del modelo se descarta y se usa plantilla (también sin clave). Ojo A: el primer entrenamiento tardó ~150 s en el PC de B, no 40 s: abrir la app una vez antes de grabar la demo. Siguiente: capturas para el pitch y video (T12).
 
 ---
