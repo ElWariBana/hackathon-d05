@@ -53,6 +53,16 @@ Entrevistamos a 3 negocios (sin datos personales):
 
 **Aprendimos:** el dolor está en quedarse sin producto, y nadie tiene un método más allá de la intuición.
 
+## Cómo se implementaría y qué costaría (plan del piloto)
+
+*Estimaciones del equipo, aún no medidas en un local real.*
+
+- **Costo para el negocio durante el piloto: $0 (objetivo).** El pronóstico corre en Python sin conexión; las explicaciones usan el plan gratuito de Gemini (estimamos ~18.000 tokens en 2 semanas) y la planilla de cierre sería Google Sheets. Si Gemini no responde, la app usa plantillas y funciona igual. Precio posterior: se define con el negocio tras medir resultados.
+- **Trabajo diario del encargado (estimado):** al cierre anotar por producto lo producido, lo vendido y si se agotó; cada mañana revisar la sugerencia y aceptar o ajustar. Hoy la app registra la decisión; el registro del cierre se haría en la planilla durante el piloto.
+- **Puesta en marcha (estimada):** unas horas el primer día para ordenar ventas anotadas, productos, costos y precios, y seguimiento semanal breve por parte del equipo. Un local sin historial necesitaría un período para afinar el modelo, que el piloto permitiría medir.
+- **Si la IA se equivoca:** el modelo es una sugerencia, no una orden. El encargado puede cambiar cualquier cantidad (la app lo registra) y ajusta los eventos que el modelo no puede saber, como un encargo grande. No automatiza decisiones de dinero ni de precios.
+- **Datos:** Gemini solo recibe cifras de ventas por producto y día para redactar la explicación. Ningún dato personal se envía.
+
 ---
 **Integrantes y roles:** Christhian Sanhueza: datos, modelo de pronóstico, ficha y pitch. Bastian González: app, capa de IA generativa, demo y video.
 
