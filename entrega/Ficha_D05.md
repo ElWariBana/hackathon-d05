@@ -20,7 +20,7 @@ Un asistente que cada mañana entrega, por producto, la **cantidad sugerida a pr
 
 - **Entrada:** ventas diarias por producto, si se agotó o no (cierre diario), calendario (día, feriados de Chile, quincena) y pronóstico del clima: la app lo consulta automáticamente (Open-Meteo, gratuito) y precarga la lluvia del día, que el encargado puede corregir. Sin conexión, la ingresa a mano.
 - **IA predictiva:** modelo de pronóstico por cuantiles. La cantidad sugerida pondera el costo de quedarse sin producto contra el de que sobre, y por eso produce algo más que la mediana cuando agotarse sale más caro. Corrige el sesgo de los días en que se agotó el producto, donde la venta subestima la demanda.
-- **IA generativa:** Gemini redacta la explicación ("sábado con 15 mm de lluvia: producir 264 marraquetas en vez de 274") usando **solo cifras que entrega el modelo**; si inventa un número, se descarta. Sin conexión, usa plantillas.
+- **IA generativa:** Gemini redacta la explicación ("sábado con 15 mm de lluvia: producir 263 marraquetas en vez de 273") usando **solo cifras que entrega el modelo**; si inventa un número, se descarta. Sin conexión, usa plantillas.
 - **Salida:** tablero con la sugerencia del día. La persona acepta o ajusta, y la decisión queda registrada.
 
 ## 6. Datos que necesita y cómo los cuidamos
