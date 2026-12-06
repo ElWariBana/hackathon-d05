@@ -12,13 +12,13 @@ Producen "a ojo" y por eso se quedan sin producto cuando llegan más clientes (v
 Estiman por memoria de la semana anterior, agregan un colchón informal (~25 % en eventos) y reservan más para el fin de semana. No consideran feriados, lluvia ni eventos puntuales, no entregan un rango de confianza y no aprenden de lo que sobró o faltó.
 
 ## 4. ¿Cuánto cuesta?
-En un local simulado de 5 productos, producir "a ojo" cuesta **~$2,27 millones CLP al mes**: ~$1,62 M de margen perdido por quiebres y ~$0,65 M de merma. Con el modelo baja a ~$1,85 M (**~$0,42 M menos al mes**). *Fuente: estimación del equipo con datos sintéticos y precios y costos supuestos (docs/supuestos.md); no es una medición real.*
+En un local simulado de 5 productos, producir "a ojo" cuesta **~$2,27 millones CLP al mes**: ~$1,62 M de margen perdido por quiebres y ~$0,65 M de merma. Con el modelo baja a ~$1,85 M (**~$0,42 M menos al mes**). *Fuente: estimación del equipo con datos sintéticos y precios y costos supuestos (docs/supuestos.md); no es una medición real. El productor "a ojo" simulado agrega un colchón de ~6 %, más cuidadoso que lo que contaron los entrevistados, por lo que la comparación es conservadora.*
 Referencias reales de las entrevistas: 800-1.200 g de pérdida por posta de 8 kg; ~2 de 150 bandejas de empanadas; en eventos se produce ~25 % más que los inscritos.
 
 ## 5. Nuestra solución y dónde entra la IA
 Un asistente que cada mañana entrega, por producto, la **cantidad sugerida a producir** con una zona probable de demanda y la razón en lenguaje simple.
 
-- **Entrada:** ventas diarias por producto, si se agotó o no (cierre diario), calendario (día, feriados de Chile, quincena) y clima.
+- **Entrada:** ventas diarias por producto, si se agotó o no (cierre diario), calendario (día, feriados de Chile, quincena) y clima (hoy, la lluvia pronosticada la ingresa el encargado; conectar un pronóstico automático es un paso siguiente).
 - **IA predictiva:** modelo de pronóstico por cuantiles. La cantidad sugerida pondera el costo de quedarse sin producto contra el de que sobre, y por eso produce algo más que la mediana cuando agotarse sale más caro. Corrige el sesgo de los días en que se agotó el producto, donde la venta subestima la demanda.
 - **IA generativa:** Gemini redacta la explicación ("sábado con 15 mm de lluvia: producir 264 marraquetas en vez de 274") usando **solo cifras que entrega el modelo**; si inventa un número, se descarta. Sin conexión, usa plantillas.
 - **Salida:** tablero con la sugerencia del día. La persona acepta o ajusta, y la decisión queda registrada.
