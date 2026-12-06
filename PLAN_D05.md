@@ -221,7 +221,7 @@ Estados: ☐ pendiente · ◐ en curso · ☑ listo
 |----|-------|-------|--------|
 | T0 | Inscripción de ambos, mismo RUT, D05 | A+B | ☑ |
 | T1 | Repo/carpeta compartida + este archivo | A | ☑ |
-| T2 | Ficha de problema (borrador) | A+B | ☐ |
+| T2 | Ficha de problema (borrador) | A+B | ☑ |
 | T3 | 3 entrevistas, notas anónimas (ver docs/entrevistas.md) | A+B | ☑ |
 | T4 | Supuestos de negocio (ver docs/supuestos.md) | A+B | ☑ |
 | T5 | Generador de datos sintéticos (datos/generar_datos.py → ventas_sinteticas.csv) | A | ☑ |
@@ -233,9 +233,9 @@ Estados: ☐ pendiente · ◐ en curso · ☑ listo
 | T10 | Capa LLM (explicación + Q&A, sin inventar números) (app/llm.py) | B | ☑ |
 | T11 | Prueba con usuario externo | A+B | ☐ |
 | T12 | Video demo | B | ☐ |
-| T13 | Pitch 5 láminas (PDF) | B | ☐ |
-| T14 | Ficha final 2 páginas (PDF) | A | ☐ |
-| T15 | Declaración de fuentes | A | ☐ |
+| T13 | Pitch 5 láminas (PDF) (entrega/pitch/Yeraldis_D05_Pitch.pdf; falta revisión conjunta) | A | ◐ |
+| T14 | Ficha final 2 páginas (PDF) (entrega/Yeraldis_D05_Ficha.pdf) | A | ☑ |
+| T15 | Declaración de fuentes (entrega/Yeraldis_D05_Fuentes.pdf) | A | ☑ |
 | T16 | Revisión cruzada con "jurado exigente" | A+B | ☐ |
 | T17 | **Subir entrega (meta 17:00 dom)** | A+B | ☐ |
 
