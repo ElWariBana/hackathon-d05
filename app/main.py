@@ -22,6 +22,7 @@ sys.path.insert(0, str(RAIZ / "app"))
 
 from modelo import api  # noqa: E402  (contrato con A: solo se usan sus funciones)
 import cierre_dia  # noqa: E402
+import db  # noqa: E402
 import llm  # noqa: E402
 from cierre_dia import pesos  # noqa: E402
 
@@ -58,6 +59,38 @@ st.markdown("""
   [data-testid="stSidebar"] [data-testid="stAlert"] p {color: #92400e;}
 </style>
 """, unsafe_allow_html=True)
+
+
+# ---------- Login ----------
+db.iniciar()
+
+
+def pantalla_login() -> None:
+    _, centro, _ = st.columns([1, 1.2, 1])
+    with centro:
+        st.title("🥖 ¿Cuánto producir hoy?")
+        st.caption("Ingresa para ver y guardar la producción de tu local.")
+        with st.form("login"):
+            usuario = st.text_input("Usuario")
+            clave = st.text_input("Contraseña", type="password")
+            entrar = st.form_submit_button("Entrar", type="primary", width="stretch")
+        if entrar:
+            u = db.autenticar(usuario, clave)
+            if u:
+                st.session_state.user = u
+                st.rerun()
+            st.error("Usuario o contraseña incorrectos.")
+        with st.expander("Cuentas de prueba (demo)"):
+            for usr, clv, nombre, _local in db.USUARIOS_DEMO:
+                st.markdown(f"- **{usr}** / `{clv}` · {nombre}")
+            st.caption("Datos de ejemplo, sin personas reales.")
+
+
+if "user" not in st.session_state:
+    pantalla_login()
+    st.stop()
+USER = st.session_state.user
+UID = USER["id"]
 
 
 # ---------- Datos (todo viene de modelo/api.py) ----------
@@ -123,12 +156,13 @@ def bloque_plata(q: int, s: dict) -> None:
                     f"cada una que sobra pierde {pesos(costo)}.</div>", unsafe_allow_html=True)
 
 
+# Lo guardado de este usuario se carga una vez por sesión y se escribe al instante.
 if "decisiones" not in st.session_state:
-    st.session_state.decisiones = {}  # (fecha, producto) -> dict
+    st.session_state.decisiones = db.cargar_decisiones(UID)  # (fecha, producto) -> dict
 if "cierres" not in st.session_state:
-    st.session_state.cierres = {}     # fecha -> DataFrame del cierre
+    st.session_state.cierres = db.cargar_cierres(UID)        # fecha -> DataFrame del cierre
 if "chat" not in st.session_state:
-    st.session_state.chat = []
+    st.session_state.chat = db.cargar_chat(UID)
 
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
@@ -137,7 +171,11 @@ MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto
 
 # ---------- Barra lateral ----------
 with st.sidebar:
-    st.markdown("### 🥖 Panadería de barrio")
+    st.markdown(f"### 🥖 {USER['local']}")
+    st.caption(f"👤 {USER['nombre']}")
+    if st.button("Cerrar sesión", width="stretch"):
+        st.session_state.clear()
+        st.rerun()
     fecha = st.date_input("Día a planificar", value=HOY, min_value=date(2025, 6, 29),
                           max_value=HOY + timedelta(days=6), format="DD/MM/YYYY")
     st.divider()
@@ -188,11 +226,13 @@ with tab_hoy:
         for s in pendientes:
             escrito = int(st.session_state.get(f"cant-{fecha}-{lluvia}-{s['producto']}",
                                                s["cantidad_sugerida"]))
-            st.session_state.decisiones[(fecha.isoformat(), s["producto"])] = dict(
+            d = dict(
                 fecha=fecha.isoformat(), producto=s["producto"], lluvia_mm=lluvia,
                 sugerida=s["cantidad_sugerida"], decidida=escrito,
                 accion="aceptada" if escrito == s["cantidad_sugerida"] else "ajustada",
                 hora=datetime.now().strftime("%H:%M"))
+            st.session_state.decisiones[(fecha.isoformat(), s["producto"])] = d
+            db.guardar_decision(UID, d)
         st.rerun()
 
     columnas = st.columns(3)
@@ -240,6 +280,7 @@ with tab_hoy:
                     bloque_plata(int(decision["decidida"]), s)
                     if st.button("Cambiar", key=f"cambiar-{prod}"):
                         del st.session_state.decisiones[clave]
+                        db.borrar_decision(UID, *clave)
                         st.rerun()
                 else:
                     cantidad = st.number_input(
@@ -251,11 +292,13 @@ with tab_hoy:
                     a, b = st.columns([3, 2], vertical_alignment="center")
                     if a.button("✏️ Guardar ajuste" if ajustada else "✅ Aceptar",
                                 key=f"ok-{prod}", type="primary", width="stretch"):
-                        st.session_state.decisiones[clave] = dict(
+                        d = dict(
                             fecha=fecha.isoformat(), producto=prod, lluvia_mm=lluvia,
                             sugerida=s["cantidad_sugerida"], decidida=int(cantidad),
                             accion="ajustada" if ajustada else "aceptada",
                             hora=datetime.now().strftime("%H:%M"))
+                        st.session_state.decisiones[clave] = d
+                        db.guardar_decision(UID, d)
                         st.rerun()
                     if ajustada:
                         b.caption(f"{cantidad - s['cantidad_sugerida']:+d} vs. sugerido")
@@ -266,12 +309,19 @@ cierre_actual = None   # lo usa también el asistente
 with tab_cierre:
     st.caption("Al cerrar el local, anota cuánto vendiste de cada producto y si se acabó. "
                "Toma un minuto y le enseña al asistente cómo fue el día real.")
+    guardado = st.session_state.cierres.get(fecha.isoformat())
+    guardado = guardado.set_index("Producto") if guardado is not None else pd.DataFrame()
     filas = []
     for s in base:
         dec = st.session_state.decisiones.get((fecha.isoformat(), s["producto"]))
         producido = int(dec["decidida"]) if dec else int(s["cantidad_sugerida"])
-        filas.append({"Producto": s["producto"], "Producido": producido,
-                      "Vendido": None, "¿Se agotó?": False, "¿A qué hora?": cierre_dia.SIN_HORA})
+        fila = {"Producto": s["producto"], "Producido": producido,
+                "Vendido": None, "¿Se agotó?": False, "¿A qué hora?": cierre_dia.SIN_HORA}
+        if not guardado.empty and s["producto"] in guardado.index:   # cierre ya guardado
+            g = guardado.loc[s["producto"]]
+            fila.update({"Producido": int(g["Producido"]), "Vendido": int(g["Vendido"]),
+                         "¿Se agotó?": bool(g["¿Se agotó?"]), "¿A qué hora?": g["¿A qué hora?"]})
+        filas.append(fila)
     if not any((fecha.isoformat(), s["producto"]) in st.session_state.decisiones
                for s in base):
         st.info("Aún no decides la producción de hoy: se usa la cantidad sugerida como "
@@ -306,6 +356,7 @@ with tab_cierre:
     if st.button("💾 Guardar cierre del día", type="primary", disabled=an["faltan"] > 0,
                  help="Anota lo vendido de todos los productos para guardar." if an["faltan"] else None):
         st.session_state.cierres[fecha.isoformat()] = cierre.assign(fecha=fecha.isoformat())
+        db.guardar_cierre(UID, fecha.isoformat(), cierre)
         st.success("Cierre guardado. Lo encuentras en **Registro**.")
     st.caption("Pregúntale al asistente (pestaña **Preguntar**): “¿cuánto perdí hoy?”.")
 
@@ -329,6 +380,8 @@ with tab_preg:
                 cierre_llm=cierre_dia.texto_llm(an),
                 cierre_resp=cierre_dia.texto_respuesta(an))
         st.session_state.chat += [("user", pregunta), ("assistant", resp)]
+        db.guardar_mensaje(UID, "user", pregunta)
+        db.guardar_mensaje(UID, "assistant", resp)
     for rol, txt in st.session_state.chat:
         with st.chat_message(rol):
             st.markdown(txt)

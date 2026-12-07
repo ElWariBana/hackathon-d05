@@ -15,3 +15,6 @@ entrega/*.mov
 modelo/modelos.pkl
 modelo/backtest_resultado.csv
 modelo/clima_cache.json
+
+# Base de datos de la app (usuarios y datos guardados)
+datos/app.db
