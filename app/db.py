@@ -1,7 +1,10 @@
-"""Persistencia y usuarios (SQLite). Solo biblioteca estándar: sin dependencias nuevas.
+"""Persistencia y usuarios (SQLite en local, Postgres en la nube).
 
 Guarda por usuario: decisiones de producción, cierres del día y la conversación con el
-asistente. El archivo es datos/app.db (o la ruta en D05_DB) y NO se sube al repo.
+asistente. Dos modos, según el entorno:
+- Local (por defecto): archivo SQLite datos/app.db (o la ruta en D05_DB). No se sube al repo.
+- Nube: si existe la variable DATABASE_URL (Postgres, p. ej. Neon o Supabase) se usa esa base,
+  que sobrevive a los reinicios del servidor. En Streamlit Cloud va en Secrets.
 
 Usuarios de prueba (SINTÉTICOS, solo para la demo): ver USUARIOS_DEMO.
 Las contraseñas se guardan con hash PBKDF2 + sal; nunca en texto plano en la base.
@@ -17,6 +20,8 @@ from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+USAR_PG = DATABASE_URL.startswith(("postgres://", "postgresql://"))
 RUTA_DB = Path(os.environ.get("D05_DB") or Path(__file__).resolve().parent.parent / "datos" / "app.db")
 
 # Cuentas de prueba: (usuario, clave, nombre visible, local). Datos inventados.
@@ -28,16 +33,40 @@ USUARIOS_DEMO = [
 ITER = 120_000  # iteraciones PBKDF2
 
 
+class _Pg:
+    """Envoltorio mínimo para que el resto del código use '?' como en SQLite."""
+
+    def __init__(self, con):
+        import psycopg2.extras
+        self.con = con
+        self.cur = con.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+
+    def execute(self, sql, params=()):
+        self.cur.execute(sql.replace("?", "%s"), params)
+        return self.cur
+
+
 @contextmanager
 def _con():
-    con = sqlite3.connect(RUTA_DB)
-    con.row_factory = sqlite3.Row
-    con.execute("PRAGMA foreign_keys = ON")
-    try:
-        yield con
-        con.commit()
-    finally:
-        con.close()
+    if USAR_PG:
+        import psycopg2
+        raw = psycopg2.connect(DATABASE_URL, connect_timeout=10)
+        try:
+            yield _Pg(raw)
+            raw.commit()
+        except Exception:
+            raw.rollback()
+            raise
+        finally:
+            raw.close()
+    else:
+        con = sqlite3.connect(RUTA_DB)
+        con.row_factory = sqlite3.Row
+        try:
+            yield con
+            con.commit()
+        finally:
+            con.close()
 
 
 def _hash(clave: str, sal: bytes) -> str:
@@ -46,31 +75,35 @@ def _hash(clave: str, sal: bytes) -> str:
 
 def iniciar() -> None:
     """Crea las tablas si no existen y siembra los usuarios de prueba."""
-    RUTA_DB.parent.mkdir(parents=True, exist_ok=True)
-    with _con() as c:
-        c.executescript("""
-        CREATE TABLE IF NOT EXISTS usuarios(
-            id INTEGER PRIMARY KEY, usuario TEXT UNIQUE NOT NULL, nombre TEXT NOT NULL,
-            local TEXT NOT NULL, sal TEXT NOT NULL, clave_hash TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS decisiones(
+    if not USAR_PG:
+        RUTA_DB.parent.mkdir(parents=True, exist_ok=True)
+    pk = "SERIAL PRIMARY KEY" if USAR_PG else "INTEGER PRIMARY KEY"
+    tablas = [
+        f"""CREATE TABLE IF NOT EXISTS usuarios(
+            id {pk}, usuario TEXT UNIQUE NOT NULL, nombre TEXT NOT NULL,
+            local TEXT NOT NULL, sal TEXT NOT NULL, clave_hash TEXT NOT NULL)""",
+        """CREATE TABLE IF NOT EXISTS decisiones(
             usuario_id INTEGER NOT NULL REFERENCES usuarios(id), fecha TEXT NOT NULL,
             producto TEXT NOT NULL, lluvia_mm REAL, sugerida INTEGER, decidida INTEGER,
             accion TEXT, hora TEXT, actualizado TEXT,
-            PRIMARY KEY(usuario_id, fecha, producto));
-        CREATE TABLE IF NOT EXISTS cierres(
+            PRIMARY KEY(usuario_id, fecha, producto))""",
+        """CREATE TABLE IF NOT EXISTS cierres(
             usuario_id INTEGER NOT NULL REFERENCES usuarios(id), fecha TEXT NOT NULL,
             producto TEXT NOT NULL, producido INTEGER, vendido INTEGER, agotado INTEGER,
             hora_quiebre TEXT, actualizado TEXT,
-            PRIMARY KEY(usuario_id, fecha, producto));
-        CREATE TABLE IF NOT EXISTS chat(
-            id INTEGER PRIMARY KEY, usuario_id INTEGER NOT NULL REFERENCES usuarios(id),
-            rol TEXT NOT NULL, texto TEXT NOT NULL, creado TEXT NOT NULL);
-        """)
+            PRIMARY KEY(usuario_id, fecha, producto))""",
+        f"""CREATE TABLE IF NOT EXISTS chat(
+            id {pk}, usuario_id INTEGER NOT NULL REFERENCES usuarios(id),
+            rol TEXT NOT NULL, texto TEXT NOT NULL, creado TEXT NOT NULL)""",
+    ]
+    with _con() as c:
+        for t in tablas:
+            c.execute(t)
         for usuario, clave, nombre, local in USUARIOS_DEMO:
-            if not c.execute("SELECT 1 FROM usuarios WHERE usuario=?", (usuario,)).fetchone():
-                sal = secrets.token_bytes(16)
-                c.execute("INSERT INTO usuarios(usuario,nombre,local,sal,clave_hash) VALUES(?,?,?,?,?)",
-                          (usuario, nombre, local, sal.hex(), _hash(clave, sal)))
+            sal = secrets.token_bytes(16)   # si ya existe (o corre otra sesión a la vez), no hace nada
+            c.execute("INSERT INTO usuarios(usuario,nombre,local,sal,clave_hash) VALUES(?,?,?,?,?) "
+                      "ON CONFLICT(usuario) DO NOTHING",
+                      (usuario, nombre, local, sal.hex(), _hash(clave, sal)))
 
 
 def autenticar(usuario: str, clave: str) -> dict | None:
@@ -131,7 +164,7 @@ def cargar_cierres(uid: int) -> dict:
     import pandas as pd
     with _con() as c:
         filas = c.execute("""SELECT fecha,producto,producido,vendido,agotado,hora_quiebre
-                             FROM cierres WHERE usuario_id=? ORDER BY fecha,rowid""", (uid,)).fetchall()
+                             FROM cierres WHERE usuario_id=? ORDER BY fecha,producto""", (uid,)).fetchall()
     if not filas:
         return {}
     df = pd.DataFrame([dict(f) for f in filas]).rename(columns={
@@ -151,5 +184,5 @@ def guardar_mensaje(uid: int, rol: str, texto: str) -> None:
 def cargar_chat(uid: int, limite: int = 200) -> list[tuple[str, str]]:
     with _con() as c:
         filas = c.execute("""SELECT rol,texto FROM (SELECT * FROM chat WHERE usuario_id=?
-                             ORDER BY id DESC LIMIT ?) ORDER BY id""", (uid, limite)).fetchall()
+                             ORDER BY id DESC LIMIT ?) AS t ORDER BY id""", (uid, limite)).fetchall()
     return [(f["rol"], f["texto"]) for f in filas]

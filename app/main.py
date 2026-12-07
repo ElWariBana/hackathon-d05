@@ -62,7 +62,13 @@ st.markdown("""
 
 
 # ---------- Login ----------
-db.iniciar()
+@st.cache_resource(show_spinner=False)
+def _preparar_db() -> bool:
+    db.iniciar()   # crea tablas y cuentas de prueba una sola vez por servidor
+    return True
+
+
+_preparar_db()
 
 
 def pantalla_login() -> None:
