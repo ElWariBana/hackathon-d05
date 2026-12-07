@@ -20,6 +20,10 @@ from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
+from dotenv import load_dotenv
+
+load_dotenv()   # lee .env en local; en la nube las variables vienen de Secrets
+
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 USAR_PG = DATABASE_URL.startswith(("postgres://", "postgresql://"))
 RUTA_DB = Path(os.environ.get("D05_DB") or Path(__file__).resolve().parent.parent / "datos" / "app.db")
