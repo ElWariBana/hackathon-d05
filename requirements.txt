@@ -9,3 +9,4 @@ google-genai
 python-dotenv
 matplotlib
 scipy
+psycopg2-binary
