@@ -237,6 +237,7 @@ Estados: ☐ pendiente · ◐ en curso · ☑ listo
 | T14 | Ficha final 2 páginas (PDF) (entrega/Yeraldis_D05_Ficha.pdf) | A | ☑ |
 | T15 | Declaración de fuentes (entrega/Yeraldis_D05_Fuentes.pdf) | A | ☑ |
 | T16 | Revisión cruzada con "jurado exigente" | A+B | ☐ |
+| T18 | Login con cuentas de prueba + datos guardados por usuario (app/db.py, SQLite) | B | ☑ |
 | T17 | **Subir entrega (meta 17:00 dom)** | A+B | ☐ |
 
 ---
@@ -285,3 +286,4 @@ Estados: ☐ pendiente · ◐ en curso · ☑ listo
 | Se pisan al editar | Carpetas por rol, `git pull` antes de trabajar, contrato de función |
 | Entregar tarde | Meta 17:00; no se aceptan entregas fuera de plazo |
 | Dato personal accidental | Revisión cruzada final de todos los archivos |
+- [2026-12-07] [B] **Login y persistencia.** Archivos: `app/db.py` (nuevo: SQLite con usuarios, decisiones, cierres y chat; contraseñas con PBKDF2+sal), `app/main.py` (pantalla de login, «Cerrar sesión», guarda al aceptar/ajustar/cambiar, al guardar el cierre y en cada mensaje del chat; al entrar recarga lo del usuario y el cierre guardado reaparece al abrir ese día), `.gitignore` (`datos/app.db`). Cuentas de prueba sintéticas: `demo`/`demo1234` y `jurado`/`jurado2026` (se muestran en la pantalla de login). La base queda en `datos/app.db` (o la ruta de `D05_DB`) y no se sube al repo. No se tocó `modelo/` ni el contrato. Validación: prueba con `AppTest` (clave mala rechazada, clave buena entra, sin excepciones), decisiones persisten en una sesión nueva y el otro usuario no las ve; la app levantó con `streamlit run` (HTTP 200, health ok). **Límite:** es un login de demo, sin registro de usuarios ni recuperación de clave; en Streamlit Cloud el disco es efímero, la base se pierde al reiniciar el servicio.

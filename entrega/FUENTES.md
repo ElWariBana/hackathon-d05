@@ -31,6 +31,7 @@ No se usaron datos personales de clientes, ni de terceros, ni información confi
 | Streamlit | 1.68 | Interfaz web de la app | Apache 2.0 |
 | google-genai | 3.7 | Conexión con Gemini | Apache 2.0 |
 | python-dotenv | 1.2 | Lectura de la clave desde `.env` | BSD-3 |
+| sqlite3 / hashlib (biblioteca estándar de Python) | — | Login con cuentas de prueba y guardado de decisiones y cierres (contraseñas con hash PBKDF2) | PSF |
 | requests | — | Consulta del pronóstico del clima | Apache 2.0 |
 | Playwright / Pillow | — | Solo para tomar y recortar las capturas del pitch | Apache 2.0 / HPND |
 
